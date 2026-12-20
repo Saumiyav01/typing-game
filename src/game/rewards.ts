@@ -12,6 +12,8 @@ export interface CommitResult {
   session: SessionRecord
   breakdown: XpBreakdown
   xpGain: number
+  /** total XP after this session */
+  xpTotal: number
   levelBefore: number
   levelAfter: number
   newAchievements: Achievement[]
@@ -79,6 +81,7 @@ export function applySession(state: Persisted, draft: SessionRecord): { state: P
       session,
       breakdown,
       xpGain: xp - state.profile.xp,
+      xpTotal: xp,
       levelBefore,
       levelAfter,
       newAchievements,

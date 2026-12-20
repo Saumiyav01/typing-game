@@ -25,8 +25,8 @@ const SENTINEL = '\u200b'
  * Desktop: `keydown` is authoritative — printable keys are handled once (auto-repeat ignored),
  * default is prevented, so nothing is inserted into the textarea and nothing is double counted.
  * Mobile / IME: virtual keyboards report key="Unidentified", so `beforeinput` and
- * `compositionend` carry the text instead. A 40 ms de-dup window guarantees one event per press
- * even on browsers that fire both paths.
+ * `compositionend` carry the text instead. A 40 ms cross-path de-dup guarantees one event per press
+ * even on browsers that fire both paths, without ever swallowing a genuine double letter.
  *
  * The component never re-renders on keystrokes: handlers live in a ref and game state belongs
  * to the caller, which keeps input latency independent of any animation.
@@ -35,13 +35,15 @@ export function TypingCapture({ active, children, className = '', idleLabel = 'C
   const ref = useRef<HTMLTextAreaElement>(null)
   const h = useRef<TypingHandlers>(handlers)
   h.current = handlers
-  const last = useRef<{ ch: string; t: number }>({ ch: '', t: 0 })
+  const last = useRef<{ ch: string; t: number; src: 'key' | 'input' }>({ ch: '', t: 0, src: 'key' })
   const [focused, setFocused] = useState(false)
 
-  const emitChar = useCallback((ch: string) => {
+  const emitChar = useCallback((ch: string, src: 'key' | 'input') => {
     const t = performance.now()
-    if (last.current.ch === ch && t - last.current.t < 40) return // duplicate delivery of the same press
-    last.current = { ch, t }
+    // Only the *same press arriving through two different paths* (keydown + beforeinput) is a duplicate.
+    // Two genuine presses of the same key come through the same path and are always counted.
+    if (last.current.ch === ch && last.current.src !== src && t - last.current.t < 40) return
+    last.current = { ch, t, src }
     h.current.onChar(ch)
   }, [])
 
@@ -65,7 +67,7 @@ export function TypingCapture({ active, children, className = '', idleLabel = 'C
       switch (e.inputType) {
         case 'insertText':
           e.preventDefault()
-          for (const ch of e.data ?? '') emitChar(ch)
+          for (const ch of e.data ?? '') emitChar(ch, 'input')
           break
         case 'deleteContentBackward':
         case 'deleteWordBackward':
@@ -82,7 +84,7 @@ export function TypingCapture({ active, children, className = '', idleLabel = 'C
       }
     }
     const onCompositionEnd = (e: CompositionEvent) => {
-      for (const ch of e.data ?? '') emitChar(ch)
+      for (const ch of e.data ?? '') emitChar(ch, 'input')
       reset()
     }
     const onPaste = (e: ClipboardEvent) => e.preventDefault()
@@ -119,7 +121,7 @@ export function TypingCapture({ active, children, className = '', idleLabel = 'C
     if (e.key.length === 1) {
       e.preventDefault()
       if (e.repeat) return // a held key must not type a run of characters
-      emitChar(e.key)
+      emitChar(e.key, 'key')
     }
   }
 

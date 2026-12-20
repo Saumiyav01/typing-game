@@ -85,13 +85,21 @@ export function ratingOfSession(s: SessionRecord): number {
   return rateSession({ wpm: s.wpm, accuracy: s.accuracy, errorRate }).rating
 }
 
-/** Exponentially-weighted average of past ratings, newest weighted most. */
-export function historicalForm(sessions: readonly SessionRecord[], alpha = 0.35): number | undefined {
+/**
+ * Recency-weighted average of session ratings: each step back in time multiplies the weight by
+ * `decay`, so the newest session always counts most (weight 1, then 0.7, 0.49, …).
+ */
+export function historicalForm(sessions: readonly SessionRecord[], decay = 0.7): number | undefined {
   if (!sessions.length) return undefined
   const ordered = [...sessions].sort((a, b) => a.startedAt - b.startedAt)
-  let ema = ratingOfSession(ordered[0])
-  for (let i = 1; i < ordered.length; i++) ema = alpha * ratingOfSession(ordered[i]) + (1 - alpha) * ema
-  return ema
+  let num = 0
+  let den = 0
+  for (let i = 0; i < ordered.length; i++) {
+    const w = Math.pow(decay, ordered.length - 1 - i)
+    num += w * ratingOfSession(ordered[i])
+    den += w
+  }
+  return num / den
 }
 
 export interface StartRecommendation {
