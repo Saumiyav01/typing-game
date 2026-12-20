@@ -4,7 +4,7 @@
 
 <br>
 
-![Status](https://img.shields.io/badge/status-work%20in%20progress-E9AFC2?style=flat-square&labelColor=20262D)
+![Status](https://img.shields.io/badge/status-playable-E9AFC2?style=flat-square&labelColor=20262D)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-UI-149ECA?style=flat-square&logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?style=flat-square&logo=vite&logoColor=white)
@@ -51,39 +51,31 @@ TYPEVERSE records every keystroke of a session (which key was expected, which ke
 - **Explainable.** The scoring code cites its formulas and weights in comments, and the engine returns the factors behind each number.
 - **Honest about uncertainty.** A trend fitted to four sessions is reported with its confidence. A measure with no data is `null`, not a made-up value.
 
-> **Read this first.** The repository is an unfinished work in progress. The engine and intelligence layers are written, but the application shell is missing, so **the project cannot be started yet**. See [Project status](#project-status) for exactly what exists.
+> **Status.** All six modes are playable, the analytics dashboard and landing page are built, and the project installs, type-checks, builds and passes its tests. A production build is committed in [`dist/`](dist) so you can try it without installing anything. See [Project status](#project-status) for the detail.
 
 ---
 
 ## Project status
 
-This table describes the repository as inspected: one commit, `WIP: save partial TYPEVERSE implementation`, on the branch `feat/typeverse-complete`, with 51 tracked files and about 3,800 lines of TypeScript, TSX and CSS.
+This table describes the repository as inspected on the branch `feat/typeverse-complete`.
 
 | Area | Status | What exists |
 |---|---|---|
-| Typing metrics | Written, untested | WPM, accuracy, per-second WPM curve, consistency, inter-key intervals (`src/engine/metrics.ts`) |
-| Keystroke capture | Written, untested | Hidden-input capture that handles auto-repeat, backspace and mobile keyboards (`TypingCapture.tsx`) |
-| Neural Rush | **Game logic and screen written** | Word selection, combo, live adaptive level, setup and play screen (`src/modes/NeuralRush.tsx`) |
-| Code Breaker | Engine only | Snippet bank for Python, JavaScript, C, Java and SQL at three levels (`src/engine/code.ts`). No screen |
-| Time Collapse | Engine only | Time limits, lives, scoring, tension curve (`src/engine/timeCollapse.ts`). No screen |
-| Precision Protocol | Engine only | Precision scoring (`src/engine/precision.ts`). No screen |
-| Word Invasion | Engine only | `InvasionEngine` class, waves, health (`src/engine/invasion.ts`). No screen |
-| Blindfold | Engine only | Edit-distance similarity, round scoring (`src/engine/blindfold.ts`). No screen |
-| Intelligence engine | Written, untested | Adaptive difficulty, weakness detection, typing profile, prediction, coach |
-| Progression | Written, untested | XP curve, 16 achievements, missions, streaks, 6 themes |
-| Persistence | Written, untested | Versioned `localStorage` store with defensive parsing |
-| Landing page, router, dashboard, charts | **Not started** | No `src/main.tsx`, no app component, no pages, no chart components |
-| Automated tests | **None** | Vitest is configured, but there is no `tests/` folder |
-| Production build | **Not possible yet** | `index.html` loads `/src/main.tsx`, which does not exist, and `package.json` declares no dependencies |
-| Screenshots | None | Nothing has been run in a browser |
-
-Status labels in this README:
-
-| Label | Meaning |
-|---|---|
-| Written, untested | The code exists. It has not been type-checked, built or tested, because the project cannot yet install or build |
-| Engine only | The rules and scoring exist, with no playable screen |
-| Not started | No code exists |
+| Typing metrics | Done, tested | WPM, accuracy, per-second WPM curve, consistency, inter-key intervals (`src/engine/metrics.ts`) |
+| Keystroke capture | Done, tested | Hidden-input capture that handles auto-repeat, backspace, mobile keyboards and paste blocking (`TypingCapture.tsx`) |
+| Neural Rush | Playable | Word selection, combo, live adaptive level (`src/modes/NeuralRush.tsx`) |
+| Code Breaker | Playable | Snippets for Python, JavaScript, C, Java and SQL at three levels, three per run |
+| Time Collapse | Playable | Countdown fragments, 3 lives, levels, tension effects, YOLO tracking |
+| Precision Protocol | Playable | Cubed-accuracy score, repeat-mistake penalty, per-class breakdown and grade |
+| Word Invasion | Playable | `InvasionEngine` simulation rendered as a live arena |
+| Blindfold | Playable | Memorise, hide, recall, with aligned scoring |
+| Intelligence engine | Done, tested | Adaptive difficulty, weakness detection, typing profile, prediction, coach |
+| Progression | Done, tested | XP curve, 17 achievements, missions, daily challenge, streaks, 6 themes |
+| Persistence | Done, tested | Versioned `localStorage` store with defensive parsing, export and import |
+| Landing page, Arena, Insights, Profile | Done | Hash-routed pages, charts, heat maps and an empty state that never shows fake data |
+| Automated tests | 135 passing | Eight Vitest files in `tests/` (see [Testing](#testing-and-verification)) |
+| Production build | Passing | `npm run build`, committed in `dist/` |
+| Screenshots | None committed | Pages were rendered in headless Chrome to check they load, but no images are stored |
 
 ---
 
@@ -131,12 +123,12 @@ The engine and intelligence layers contain no React code, so they can be tested 
 
 | Mode | Idea | Rules in the code | Screen |
 |---|---|---|---|
-| **Neural Rush** | Words appear one at a time, and the vocabulary gets harder as you do well | Combo multiplier of +0.5x per 5 clean words, capped at 5x. A mistake breaks the combo. Milestones at 10, 20, 30, 50, 75 and 100. Run length of 30, 60 or 90 s | Written |
-| **Code Breaker** | Type real syntax, including brackets, operators and indentation | Python, JavaScript, C, Java and SQL, at easy, medium and hard levels | Not yet |
-| **Time Collapse** | Fragments disappear unless you finish them in time | 3 lives, 4 fragments per level, a time limit that depends on length and level, a 0.35 s penalty for a wrong key, and a tension value that rises as time runs out | Not yet |
-| **Precision Protocol** | Accuracy counts for more than speed | Precision score from strokes and uncorrected errors | Not yet |
-| **Word Invasion** | Words advance on your base and you type them to destroy them | Waves of growing size and speed, spawn interval by wave, base health of 100 | Not yet |
-| **Blindfold** | A sentence is shown briefly, then hidden, and you retype it from memory | Similarity from edit distance, a memory-difficulty score from sentence length and display time | Not yet |
+| **Neural Rush** | Words appear one at a time, and the vocabulary gets harder as you do well | Combo multiplier of +0.5x per 5 clean words, capped at 5x. A mistake breaks the combo. Milestones at 10, 20, 30, 50, 75 and 100. Run length of 30, 60 or 90 s. A targeted drill weights words toward weak keys | Playable |
+| **Code Breaker** | Type real syntax, including brackets, operators and indentation | Python, JavaScript, C, Java and SQL, at easy, medium and hard levels. Three snippets per run, Tab types two spaces, and a snippet clears only when it is perfect | Playable |
+| **Time Collapse** | Fragments disappear unless you finish them in time | 3 lives, 4 fragments per level, a time limit that depends on length and level, a 0.35 s penalty for a wrong key, and a tension value that rises as time runs out. Clearing a fragment on the last life with under 10% of the time left counts toward the YOLO badge | Playable |
+| **Precision Protocol** | Accuracy counts for more than speed | Precision score from strokes and uncorrected errors: accuracy is cubed, a repeat miss of the same key costs 1.5x more each time, and each uncorrected error costs 25 points | Playable |
+| **Word Invasion** | Words advance on your base and you type them to destroy them | Waves of growing size and speed, spawn interval by wave, base health of 100. Lock-on by prefix, and clearing a wave repairs 6 HP | Playable |
+| **Blindfold** | A sentence is shown briefly, then hidden, and you retype it from memory | Similarity from edit distance, a memory-difficulty score from sentence length and display time. Five rounds with a shrinking glance time | Playable |
 
 ---
 
@@ -165,7 +157,7 @@ All of this is ordinary statistics and rule-based logic that runs locally. It is
 | Feature | Details | File |
 |---|---|---|
 | XP and levels | XP needed to reach level L is `round(120 x (L - 1)^1.55)`. Each mode has an XP multiplier | `src/game/xp.ts` |
-| Achievements | 16, in four tiers (bronze, silver, gold, legend), each computed from recorded sessions. Examples: Lightning Fingers (100 WPM in a run of at least 15 s), Perfectionist (100% accuracy over 40 or more keystrokes), Code Ninja (10 Code Breaker snippets), Consistency King (seven-day streak) | `src/game/achievements.ts` |
+| Achievements | 17, in four tiers (bronze, silver, gold, legend), each computed from recorded sessions. Examples: Lightning Fingers (100 WPM in a run of at least 15 s), Perfectionist (100% accuracy over 40 or more keystrokes), Code Ninja (10 Code Breaker snippets), Consistency King (seven-day streak), YOLO (a last-life, last-moment Time Collapse clear) | `src/game/achievements.ts` |
 | Daily missions | Three missions per local day, picked deterministically from a pool of 10 by a seeded generator | `src/game/missions.ts` |
 | Daily challenge | A per-day challenge with a mode, a minimum WPM and a minimum accuracy | `src/game/missions.ts` |
 | Streaks | Current and longest streak from the days with at least one session | `src/game/streak.ts` |
@@ -180,29 +172,34 @@ Achievements and missions only read recorded sessions, so nothing unlocks withou
 
 ```text
 typing-game/
-├── index.html                  entry page (loads /src/main.tsx, which is not written yet)
-├── package.json                scripts only, no dependencies declared yet
+├── index.html                  entry page
+├── package.json  package-lock.json
 ├── tsconfig.json               strict TypeScript
 ├── vite.config.ts              React plugin, chunk splitting, Vitest settings
 ├── tailwind.config.js          theme tokens, fonts, keyframes
 ├── postcss.config.js
 ├── public/favicon.svg
+├── dist/                       committed production build
+├── docs/assets/banner.svg      README banner
+├── tests/                      Vitest suites and helpers
 └── src/
-    ├── index.css
+    ├── main.tsx  App.tsx  index.css
     ├── engine/                 typing and game logic (no React)
     │   ├── metrics.ts  chars.ts  types.ts  recorder.ts  session.ts
     │   ├── passage.ts  words.ts  combo.ts  adaptive.ts
     │   └── code.ts  timeCollapse.ts  precision.ts  invasion.ts  blindfold.ts
-    ├── intelligence/           weakness.ts  dna.ts  predict.ts  coach.ts
+    ├── intelligence/           weakness.ts  dna.ts  predict.ts  coach.ts  analytics.ts
     ├── game/                   xp.ts  achievements.ts  missions.ts  streak.ts  themes.ts  rewards.ts
     ├── storage/                store.ts  types.ts
-    ├── modes/                  NeuralRush.tsx  shared.tsx
+    ├── modes/                  six mode screens, registry.tsx, shared.tsx
+    ├── pages/                  Landing, Arena, Insights, Profile, landing/ sections
     ├── components/
     │   ├── typing/             TypingCapture.tsx  PassageView.tsx
     │   ├── fx/                 Burst.tsx  ParticleField.tsx
-    │   ├── game/               ComboBadge.tsx
-    │   └── ui/                 Button  GlassCard  ProgressBar  Stat  icons
-    ├── hooks/                  useRaf.ts  useRerender.ts
+    │   ├── game/               GameShell  ResultsScreen  DailyPanel  ComboBadge
+    │   ├── charts/             Heatmap  KeyboardHeat  DnaRadar  DnaHelix  Sparkline
+    │   └── ui/                 Button  GlassCard  ProgressBar  Stat  CountUp  icons
+    ├── hooks/                  useRaf.ts  useRerender.ts  useThemeColors.ts
     └── lib/                    rng.ts  time.ts
 ```
 
@@ -210,34 +207,26 @@ typing-game/
 
 ## Quick start
 
-> **The project cannot be installed and run in its current state.** `package.json` lists scripts but no dependencies, and the app entry file does not exist. These steps describe what is needed to get there. They have not been run.
-
 **Prerequisites:** a current Node.js release and npm.
 
-**What the source imports** (and so must be added to `package.json`):
+```bash
+npm install
+npm run dev         # http://localhost:5173
+npm run typecheck   # tsc --noEmit
+npm test            # vitest run
+npm run build       # typecheck + production build into dist/
+npm run preview     # serve the production build
+```
 
-| Package | Used for |
-|---|---|
-| `react`, `react-dom` | UI |
-| `react-router-dom` | Routing (imported in the source) |
-| `framer-motion` | Animation |
-| `lucide-react` | Icons |
-| `vite`, `@vitejs/plugin-react`, `typescript` | Build and type checking |
-| `tailwindcss`, `postcss`, `autoprefixer` | Styling |
-| `vitest`, `jsdom` | Tests (configured) |
-| `@fontsource-variable/space-grotesk`, `@fontsource-variable/jetbrains-mono` | The font families named in the Tailwind config. These two are an inference from the font names |
+### Prebuilt version
 
-`vite.config.ts` also reserves a chunk for `recharts`, but no source file imports it yet.
-
-**Scripts already defined** in `package.json`:
+The production build is committed in [`dist/`](dist), so you can run the game without installing anything:
 
 ```bash
-npm run dev         # vite
-npm run typecheck   # tsc --noEmit
-npm run build       # tsc --noEmit && vite build
-npm run preview     # vite preview
-npm test            # vitest run
+npx serve dist        # or: python -m http.server --directory dist 8080
 ```
+
+Open the printed address. The build uses relative asset paths and hash routing (`#/play`, `#/insights`), so `dist/` also works from any static host, including a GitHub Pages sub-path. It is the output of `npm run build` at the commit that last touched it. After changing the source, run `npm run build` and commit `dist/` again so it does not go stale.
 
 ---
 
@@ -245,25 +234,36 @@ npm test            # vitest run
 
 | Check | Status |
 |---|---|
-| Type check (`tsc --noEmit`) | Not run. Dependencies are not declared, so it cannot resolve imports |
-| Production build | Not possible. `src/main.tsx` is missing |
-| Unit tests | None written. `vite.config.ts` expects them in `tests/**/*.test.ts(x)` |
-| Browser testing and responsive layout | Not done |
+| Type check (`tsc --noEmit`) | Passing |
+| Unit and component tests (`npm test`) | 135 passing in 8 files |
+| Production build (`npm run build`) | Passing. The main chunk is about 157 kB, with charts, motion and React in separate chunks |
+| Rendering in a real browser | Landing page, Arena, mode setup and Profile were rendered in headless Chrome without errors |
+| Browser testing of full play and responsive layouts | Not done |
+| Mobile devices | Not tested on real hardware |
 | Input latency measurement | Not done |
 
-The pure-logic modules (`metrics`, `adaptive`, `weakness`, `predict`, `blindfold`, `streak`, `xp`, `store.sanitize`) are the best first targets for tests because they need no browser.
+What the tests cover:
+
+- **Metrics:** WPM, accuracy, consistency and stroke aggregation.
+- **Typing engine:** `Passage` and `Recorder`, strict and non-strict typing.
+- **Adaptive difficulty:** the session rating, the live Elo update and the start-level recommendation.
+- **Game rules:** combo, Time Collapse timing and scoring, Precision scoring, Blindfold alignment, the Word Invasion simulation and the Code Breaker content.
+- **Intelligence:** weakness detection, regression and forecast, the typing profile, the coach and the analytics helpers.
+- **Gamification:** XP and levels, achievements (including YOLO), missions, the daily challenge, streaks and the reward pipeline.
+- **Persistence:** round trip, corrupted data, storage quota errors, export and import.
+- **Components:** keyboard handling (auto-repeat, mobile `beforeinput`, cross-path de-duplication, paste blocking) and all six modes driven through real key events to a finished run.
 
 ---
 
 ## Limitations and known issues
 
-- **No runnable application.** There is no entry file, app component, router or page.
-- **Five of six modes have no screen.** Their engines exist and are unplayed.
-- **No dashboard.** The analytics layer produces data, and no chart or table shows it yet.
-- **Nothing has been type-checked or tested**, so there may be compile errors and logic errors in the code that has been written.
-- **Estimates, not guarantees.** The prediction module fits a straight line to past sessions. It cannot forecast a change in practice habits.
-- **Local data only.** Progress lives in one browser's `localStorage`. Clearing site data or switching browser starts a new profile.
-- **Single branch.** The only branch is `feat/typeverse-complete`.
+- **Not hand-played in a browser.** The play-throughs are automated tests that send real key events. Only static screens were checked visually, so Insights with real data and the in-game animations have not been seen by a person.
+- **Mobile is untested on devices.** Virtual-keyboard input (`beforeinput`, composition) is handled and unit-tested, but not verified on real phones.
+- **No sound.**
+- **No screenshots committed.** The README banner is a simple generated SVG.
+- **Estimates, not guarantees.** The prediction module fits a straight line to past sessions, needs at least 5 sessions, and cannot forecast a change in practice habits.
+- **Local data only.** Progress lives in one browser's `localStorage`. Clearing site data or switching browser starts a new profile. Use Profile > Export backup to move it.
+- **No `LICENSE` file yet.**
 
 ---
 
@@ -271,15 +271,11 @@ The pure-logic modules (`metrics`, `adaptive`, `weakness`, `predict`, `blindfold
 
 | Item | Status | Next step |
 |---|---|---|
-| Engine and intelligence modules | Written | Add unit tests, then type-check |
-| Neural Rush screen | Written | Wire into the app shell and play-test |
-| Application shell (entry, router, layout) | Not started | Write `src/main.tsx`, the app component and the routes |
-| Dependencies in `package.json` | Not started | Declare the packages listed under [Quick start](#quick-start) |
-| Five remaining mode screens | Not started | Build on the shared mode components |
-| Landing page | Not started | After the shell exists |
-| Analytics dashboard and charts | Not started | Choose a chart library and render the recorded data |
-| Automated tests | Not started | Cover the pure-logic modules first |
-| Screenshots and demo | Not started | Capture after the first playable build |
+| Six modes, analytics, landing page, profile | Done | Play-test by hand and tune difficulty curves |
+| Automated tests | Done | Add browser end-to-end tests |
+| Screenshots and demo | Not started | Capture from the committed build |
+| Sound effects | Not started | Optional, behind a setting |
+| Cloud sync | Not planned | Would need a backend |
 
 ---
 
@@ -294,4 +290,3 @@ The pure-logic modules (`metrics`, `adaptive`, `weakness`, `predict`, `blindfold
 
 Tools used by the project: [React](https://react.dev/), [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Lucide](https://lucide.dev/), [Vitest](https://vitest.dev/).
 
-The repository has no `LICENSE` file yet. Add one before others reuse the code.
