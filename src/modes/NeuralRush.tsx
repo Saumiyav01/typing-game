@@ -84,7 +84,7 @@ export function NeuralRushPlay({ config, startLevel, focus, onFinish, onQuit }: 
     }
   }
   const s = g.current
-  const [timeLeft, setTimeLeft] = useState(config.duration)
+  const [timeLeft, setTimeLeft] = useState<number>(config.duration)
   const { items, fire } = useBursts()
   const [, setBannerTick] = useState(0)
 
