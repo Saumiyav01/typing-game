@@ -1,12 +1,60 @@
-import * as L from 'lucide-react'
-import type { LucideProps } from 'lucide-react'
+import {
+  ArrowUpCircle,
+  BrainCircuit,
+  CalendarCheck,
+  Circle,
+  Compass,
+  Crosshair,
+  Crown,
+  Eye,
+  EyeOff,
+  Flame,
+  Hourglass,
+  Keyboard,
+  Medal,
+  Radio,
+  Rocket,
+  Shield,
+  Skull,
+  Sparkles,
+  Target,
+  Terminal,
+  Zap,
+  type LucideIcon,
+  type LucideProps,
+} from 'lucide-react'
 import type { ModeId } from '../../engine/types'
 
-/** Resolve an icon by its lucide name (achievements store names, not components). */
+/** Only the icons that achievements and modes refer to by name — keeps the bundle small. */
+const ICONS: Record<string, LucideIcon> = {
+  ArrowUpCircle,
+  BrainCircuit,
+  CalendarCheck,
+  Compass,
+  Crosshair,
+  Crown,
+  Eye,
+  EyeOff,
+  Flame,
+  Hourglass,
+  Keyboard,
+  Medal,
+  Radio,
+  Rocket,
+  Shield,
+  Skull,
+  Sparkles,
+  Target,
+  Terminal,
+  Zap,
+}
+
 export function Icon({ name, ...props }: { name: string } & LucideProps) {
-  const C = (L as unknown as Record<string, React.ComponentType<LucideProps>>)[name] ?? L.Circle
+  const C = ICONS[name] ?? Circle
   return <C {...props} />
 }
+
+export const iconNames = Object.keys(ICONS)
 
 export const MODE_ICON: Record<ModeId, string> = {
   'neural-rush': 'BrainCircuit',

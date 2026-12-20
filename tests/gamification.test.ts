@@ -178,3 +178,12 @@ describe('themes', () => {
     expect([...lv].sort((a, b) => a - b)).toEqual(lv)
   })
 })
+
+describe('icons', () => {
+  it('every achievement and mode icon resolves to a bundled icon', async () => {
+    const { iconNames } = await import('../src/components/ui/icons')
+    const { MODE_LIST } = await import('../src/modes/registry')
+    for (const a of ACHIEVEMENTS) expect(iconNames, a.id).toContain(a.icon)
+    for (const m of MODE_LIST) expect(iconNames, m.meta.id).toContain(m.meta.icon)
+  })
+})
