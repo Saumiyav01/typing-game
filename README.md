@@ -1,150 +1,297 @@
-# TYPEVERSE
+<div align="center">
 
-> **Every keystroke reveals your potential.**
+<img src="docs/assets/banner.svg" alt="TYPEVERSE: every keystroke reveals your potential" width="100%">
 
-TYPEVERSE is a typing game and a typing-intelligence platform in one. It has six original game modes, and a local analytics engine that builds a profile of how *you* type, finds your weak keys, adapts difficulty, forecasts progress and coaches you after each run.
+<br>
 
-Everything runs in the browser. There is no backend, no account and no API key. Your data stays in `localStorage`.
+![Status](https://img.shields.io/badge/status-work%20in%20progress-E9AFC2?style=flat-square&labelColor=20262D)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-UI-149ECA?style=flat-square&logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-build-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-styling-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Framer Motion](https://img.shields.io/badge/Framer%20Motion-animation-0055FF?style=flat-square&logo=framer&logoColor=white)
 
-## Screenshots
+**TYPEVERSE is a browser typing game whose game logic and typing-analysis engine run entirely on your device.**<br>
+No server, no account and no API key is needed to play or to get feedback.
 
-Screenshots are not committed yet. To capture them, run `npm run dev` and open the Landing page, the Arena, a game mode and the Insights dashboard.
+[Overview](#overview) ·
+[Project status](#project-status) ·
+[Architecture](#architecture) ·
+[Game modes](#game-modes) ·
+[Intelligence engine](#intelligence-engine) ·
+[Gamification](#gamification-and-persistence) ·
+[Structure](#project-structure) ·
+[Quick start](#quick-start) ·
+[Testing](#testing-and-verification) ·
+[Limitations](#limitations-and-known-issues) ·
+[Roadmap](#roadmap) ·
+[References](#references)
 
-## Features
+</div>
 
-### Six game modes (all playable)
+---
 
-| Mode | Mechanic |
+## Overview
+
+### The problem
+
+Most typing sites report the same few numbers (WPM and accuracy) and leave the player to work out what to practise. They also tend to offer one activity: type a passage against a timer.
+
+### What TYPEVERSE does
+
+TYPEVERSE records every keystroke of a session (which key was expected, which key was typed, and when) and uses that record for three things:
+
+1. **Game modes.** Six modes with different rules: a combo-based word run, code snippets in five languages, a survival mode with expiring text, an accuracy mode, an arcade defence game and a memory mode.
+2. **Analysis.** A set of local, deterministic and explainable algorithms that find weak keys, build a profile of the player, adapt difficulty, fit a trend line, and write feedback after each session.
+3. **Progression.** XP, levels, achievements, daily missions, streaks and unlockable colour themes, all derived from recorded sessions.
+
+### Design principles
+
+- **Local first.** Everything is computed in the browser and saved in `localStorage`. An external language model is not used anywhere.
+- **Explainable.** The scoring code cites its formulas and weights in comments, and the engine returns the factors behind each number.
+- **Honest about uncertainty.** A trend fitted to four sessions is reported with its confidence. A measure with no data is `null`, not a made-up value.
+
+> **Read this first.** The repository is an unfinished work in progress. The engine and intelligence layers are written, but the application shell is missing, so **the project cannot be started yet**. See [Project status](#project-status) for exactly what exists.
+
+---
+
+## Project status
+
+This table describes the repository as inspected: one commit, `WIP: save partial TYPEVERSE implementation`, on the branch `feat/typeverse-complete`, with 51 tracked files and about 3,800 lines of TypeScript, TSX and CSS.
+
+| Area | Status | What exists |
+|---|---|---|
+| Typing metrics | Written, untested | WPM, accuracy, per-second WPM curve, consistency, inter-key intervals (`src/engine/metrics.ts`) |
+| Keystroke capture | Written, untested | Hidden-input capture that handles auto-repeat, backspace and mobile keyboards (`TypingCapture.tsx`) |
+| Neural Rush | **Game logic and screen written** | Word selection, combo, live adaptive level, setup and play screen (`src/modes/NeuralRush.tsx`) |
+| Code Breaker | Engine only | Snippet bank for Python, JavaScript, C, Java and SQL at three levels (`src/engine/code.ts`). No screen |
+| Time Collapse | Engine only | Time limits, lives, scoring, tension curve (`src/engine/timeCollapse.ts`). No screen |
+| Precision Protocol | Engine only | Precision scoring (`src/engine/precision.ts`). No screen |
+| Word Invasion | Engine only | `InvasionEngine` class, waves, health (`src/engine/invasion.ts`). No screen |
+| Blindfold | Engine only | Edit-distance similarity, round scoring (`src/engine/blindfold.ts`). No screen |
+| Intelligence engine | Written, untested | Adaptive difficulty, weakness detection, typing profile, prediction, coach |
+| Progression | Written, untested | XP curve, 16 achievements, missions, streaks, 6 themes |
+| Persistence | Written, untested | Versioned `localStorage` store with defensive parsing |
+| Landing page, router, dashboard, charts | **Not started** | No `src/main.tsx`, no app component, no pages, no chart components |
+| Automated tests | **None** | Vitest is configured, but there is no `tests/` folder |
+| Production build | **Not possible yet** | `index.html` loads `/src/main.tsx`, which does not exist, and `package.json` declares no dependencies |
+| Screenshots | None | Nothing has been run in a browser |
+
+Status labels in this README:
+
+| Label | Meaning |
 |---|---|
-| **Neural Rush** | Timed word stream whose vocabulary adapts after every word. Clean words build a combo multiplier (+0.5× per 5, max 5×). A wrong key breaks the combo. Higher levels add capitals, punctuation and digits. A *targeted drill* weights words toward your weak keys. |
-| **Code Breaker** | Real Python, JavaScript, C, Java and SQL snippets at three difficulty levels. Symbols, brackets, operators and indentation count. `Enter` types a newline and `Tab` types two spaces. A snippet only clears when it is syntactically perfect. Three snippets per run. |
-| **Time Collapse** | Fragments arrive with a shrinking countdown. Three lives, rising levels and streaks. A wrong key costs 0.35 s and does not advance. As time runs out the bar changes colour, a red vignette fades in and the screen shakes. |
-| **Precision Protocol** | Dense sentences with punctuation, numbers and capitals. Accuracy is cubed in the score. Repeating the same mistake costs 1.5× more each time. Uncorrected errors cost extra. The results show a per-character-class breakdown and a grade (S–D). |
-| **Word Invasion** | Arcade defence. Words fall toward your base. Type one to lock on and destroy it. Health, combo, score and escalating waves. Later waves are faster and use harder vocabulary. |
-| **Blindfold** | A sentence flashes briefly, then vanishes. Type it from memory. Five rounds with shrinking glance time. Scored on Levenshtein similarity, completeness and memory difficulty. |
+| Written, untested | The code exists. It has not been type-checked, built or tested, because the project cannot yet install or build |
+| Engine only | The rules and scoring exist, with no playable screen |
+| Not started | No code exists |
 
-### Intelligence engine (`src/intelligence`, `src/engine/adaptive.ts`)
-
-* **Typing DNA** is six measured axes: speed, precision, consistency, rhythm (inter-key-interval variation), reaction (stimulus to first key) and performance under time pressure. A rule-based archetype and a 12-letter signature (shown as a double helix) are derived from them. An axis with no data is shown as *not measured*, never as a made-up number.
-* **Weakness detection**:
-  * Per-key error rates are shrunk toward your global rate with a Beta prior (empirical Bayes) and ranked by z-score, so a key hit twice is not judged like a key hit 200 times.
-  * Substitution confusions (for example `e → r`).
-  * Difficult letter pairs, from bigram miss rates.
-  * Per-class accuracy for letters, capitals, digits, punctuation and symbols.
-  * Capitalisation slips and repeated misspelled words.
-  * Concrete drill recommendations.
-* **Adaptive difficulty**, in two stages:
-  * A session *rating* is a transparent weighted sum of speed, accuracy, error rate, completion time and historical form (a recency-weighted average of past ratings). Weights re-normalise over the factors that are available.
-  * A live Elo-style update, `level += K·(outcome − 0.72)`, runs after every word, so difficulty settles in a "flow" zone. Every adjustment is explained on screen.
-* **Predictive analytics**:
-  * An OLS regression over your sessions, with per-mode baselines removed.
-  * It gives a next-session estimate with an 80 % Student-t prediction interval.
-  * A trend is only called "improving" or "declining" when |t| ≥ 2. Otherwise it says *flat* or *unclear*.
-  * It checks whether accuracy falls as speed rises, using the mode-adjusted WPM–accuracy correlation.
-  * Confidence is labelled `insufficient`, `low` or `moderate`. It is never "reliable", and the UI says these are statistical estimates, not guarantees.
-* **Typing coach** is deterministic local logic. After every run it compares you with your recent baseline and cites the numbers, for example *"Your speed increased by 12%, but your accuracy dropped by 4%."* It also covers punctuation under pressure, irregular rhythm, slowing reactions, fade-out in the second half and personal bests.
-
-### Analytics dashboard (Insights)
-
-All charts are computed from recorded sessions. With no data, the page says so instead of showing sample charts.
-
-* WPM progression with a trend line and next-session forecast.
-* Accuracy progression.
-* Consistency, as a per-second speed curve plus a per-session trend.
-* A 26-week daily activity heatmap.
-* Error distribution (top substitutions) and accuracy by character class.
-* A QWERTY weak-key heat map, plus ranked weak keys and difficult pairs.
-* Performance comparison between modes.
-* Personal bests and session history.
-
-### Gamification
-
-* XP and levels. Level thresholds follow `120·(level−1)^1.55`.
-* 17 achievements with progress bars, including *Lightning Fingers* (100 WPM), *Perfectionist* (100 % accuracy), *Code Ninja* (10 snippets), *Consistency King* (7-day streak) and *YOLO* (clear a Time Collapse fragment on your last life with under 10 % of the time left).
-* A daily challenge whose WPM bar is set from *your* recent average, and three daily missions. Both are seeded by the date and auto-claimed.
-* Streaks, combo multipliers and personal records.
-* Six unlockable themes.
-* JSON export and import of your data.
-
-## Tech stack
-
-React 19 · TypeScript (strict) · Vite · Tailwind CSS 3 · Framer Motion · Recharts · Lucide icons · React Router (hash routing) · Vitest + Testing Library.
-
-## Getting started
-
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run typecheck  # tsc --noEmit
-npm test           # vitest run
-npm run build      # typecheck + production build into dist/
-npm run preview
-```
-
-The build uses relative asset paths and hash routing, so `dist/` can be served from any static host, including a GitHub Pages sub-path.
+---
 
 ## Architecture
 
+### Data flow
+
+Every game mode feeds the same pipeline. A mode produces keystrokes, the recorder turns them into one `SessionRecord`, and that record drives both the progression system and the analysis.
+
+```mermaid
+flowchart LR
+    K["Keyboard or mobile input"] --> C["TypingCapture<br/>hidden input, key-repeat filter"]
+    C --> M["Game mode<br/>engine + screen"]
+    M --> R["Recorder<br/>strokes with timestamps"]
+    R --> B["buildSession()<br/>SessionRecord"]
+    B --> S[("Store<br/>localStorage 'typeverse:v1'")]
+    S --> P["applySession()<br/>XP, achievements, missions, streak"]
+    S --> I["Intelligence<br/>weakness, profile, prediction"]
+    B --> H["Coach<br/>feedback for the latest session"]
+    I --> H
+    A["Adaptive difficulty"] -. "live level" .-> M
 ```
-src/
-  engine/         Pure, framework-free game and typing logic
-    passage.ts      one class backs words, fragments, code and prompts
-    recorder.ts     single-clock keystroke log (mutable, O(1) per key)
-    metrics.ts      WPM, accuracy, consistency, per-key/bigram aggregation
-    adaptive.ts     session rating + live difficulty
-    invasion.ts     Word Invasion simulation (step(dt) + typeChar)
-    precision.ts / blindfold.ts / timeCollapse.ts / combo.ts / code.ts / words.ts
-  intelligence/   weakness · dna · predict · coach · analytics
-  game/           xp · achievements · missions · streak · themes · rewards (pure pipeline)
-  storage/        versioned localStorage store with defensive parsing
-  modes/          the six playable modes + registry
-  components/     TypingCapture (input), PassageView, GameShell, ResultsScreen, charts, UI kit
-  pages/          Landing, Arena, Insights, Profile
-tests/            Vitest suites for the engine, intelligence, gamification, storage and UI
+
+### Layers
+
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Input | `src/components/typing/` | Captures keystrokes once each, renders the passage with per-character state |
+| Engine | `src/engine/` | Pure game and typing logic: metrics, passages, words, combo, mode rules, recorder, session builder, adaptive difficulty |
+| Intelligence | `src/intelligence/` | Weakness detection, typing profile, prediction, coach |
+| Game systems | `src/game/` | XP, achievements, missions, streaks, themes, reward application |
+| Storage | `src/storage/` | Session and profile types, versioned store, `sanitize()` |
+| UI | `src/components/`, `src/modes/` | Reusable parts (buttons, cards, bursts, particle field) and mode screens |
+| Utilities | `src/lib/`, `src/hooks/` | Seeded random numbers, time helpers, animation-frame and re-render hooks |
+
+The engine and intelligence layers contain no React code, so they can be tested without a browser.
+
+### Input handling
+
+`TypingCapture` is the single entry point for keyboard input. It keeps a hidden text area focused and holds a zero-width sentinel character in it so that mobile keyboards still emit Backspace. On desktop, `keydown` is the authority and auto-repeat events are ignored, so a held key is not counted as several keystrokes.
+
+---
+
+## Game modes
+
+| Mode | Idea | Rules in the code | Screen |
+|---|---|---|---|
+| **Neural Rush** | Words appear one at a time, and the vocabulary gets harder as you do well | Combo multiplier of +0.5x per 5 clean words, capped at 5x. A mistake breaks the combo. Milestones at 10, 20, 30, 50, 75 and 100. Run length of 30, 60 or 90 s | Written |
+| **Code Breaker** | Type real syntax, including brackets, operators and indentation | Python, JavaScript, C, Java and SQL, at easy, medium and hard levels | Not yet |
+| **Time Collapse** | Fragments disappear unless you finish them in time | 3 lives, 4 fragments per level, a time limit that depends on length and level, a 0.35 s penalty for a wrong key, and a tension value that rises as time runs out | Not yet |
+| **Precision Protocol** | Accuracy counts for more than speed | Precision score from strokes and uncorrected errors | Not yet |
+| **Word Invasion** | Words advance on your base and you type them to destroy them | Waves of growing size and speed, spawn interval by wave, base health of 100 | Not yet |
+| **Blindfold** | A sentence is shown briefly, then hidden, and you retype it from memory | Similarity from edit distance, a memory-difficulty score from sentence length and display time | Not yet |
+
+---
+
+## Intelligence engine
+
+All of this is ordinary statistics and rule-based logic that runs locally. It is not a neural network and it does not call an external model.
+
+| Component | File | Method |
+|---|---|---|
+| **Adaptive difficulty** | `src/engine/adaptive.ts` | A session rating from 0 to 100 is a weighted sum of five normalised factors: speed 0.30, accuracy 0.30, error rate 0.15, completion time 0.10 and history 0.15. Weights are re-normalised over the factors available, and the result lists each factor's share. During play an Elo-style update, `level += K x (outcome - flowThreshold)`, moves the level so the player succeeds about 72% of the time |
+| **Weakness detection** | `src/intelligence/weakness.ts` | Each key's miss rate is shrunk toward the player's overall rate with a Beta prior (empirical Bayes, prior strength 8). Keys are ranked by a one-sided z-score and only flagged with at least 6 attempts. It also reports letter confusions (for example expecting `e` and typing `r`), weak bigrams, weak character categories, repeated word misses and capitalisation accuracy |
+| **Typing profile** | `src/intelligence/dna.ts` | Six measured axes from 0 to 100: speed, precision, consistency, rhythm, reaction and pressure. An axis with no data is `null`. It also derives a rule-based archetype and a short signature string |
+| **Prediction** | `src/intelligence/predict.ts` | Ordinary least squares on the session index, with a prediction interval and a confidence level, plus a Pearson correlation between speed and accuracy. Results are estimates and carry their confidence |
+| **Coach** | `src/intelligence/coach.ts` | Deterministic rules compare the latest session with the player's previous ones, in the same mode when there are enough, and cite the numbers behind each observation |
+
+**Metric definitions** (`src/engine/metrics.ts`):
+
+- WPM is correct characters divided by 5, per minute.
+- Accuracy is the share of forward keystrokes that were correct. An empty run counts as 100.
+- Consistency is 100 x (1 - coefficient of variation) of the per-second speed curve, falling back to inter-key intervals for very short runs.
+
+---
+
+## Gamification and persistence
+
+| Feature | Details | File |
+|---|---|---|
+| XP and levels | XP needed to reach level L is `round(120 x (L - 1)^1.55)`. Each mode has an XP multiplier | `src/game/xp.ts` |
+| Achievements | 16, in four tiers (bronze, silver, gold, legend), each computed from recorded sessions. Examples: Lightning Fingers (100 WPM in a run of at least 15 s), Perfectionist (100% accuracy over 40 or more keystrokes), Code Ninja (10 Code Breaker snippets), Consistency King (seven-day streak) | `src/game/achievements.ts` |
+| Daily missions | Three missions per local day, picked deterministically from a pool of 10 by a seeded generator | `src/game/missions.ts` |
+| Daily challenge | A per-day challenge with a mode, a minimum WPM and a minimum accuracy | `src/game/missions.ts` |
+| Streaks | Current and longest streak from the days with at least one session | `src/game/streak.ts` |
+| Themes | Six colour themes unlocked at levels 1, 3, 6, 9, 12 and 15 | `src/game/themes.ts` |
+| Persistence | Versioned (`v: 1`) store in `localStorage` under `typeverse:v1`, capped at 600 sessions. Malformed saved data is discarded instead of crashing | `src/storage/` |
+
+Achievements and missions only read recorded sessions, so nothing unlocks without matching gameplay.
+
+---
+
+## Project structure
+
+```text
+typing-game/
+├── index.html                  entry page (loads /src/main.tsx, which is not written yet)
+├── package.json                scripts only, no dependencies declared yet
+├── tsconfig.json               strict TypeScript
+├── vite.config.ts              React plugin, chunk splitting, Vitest settings
+├── tailwind.config.js          theme tokens, fonts, keyframes
+├── postcss.config.js
+├── public/favicon.svg
+└── src/
+    ├── index.css
+    ├── engine/                 typing and game logic (no React)
+    │   ├── metrics.ts  chars.ts  types.ts  recorder.ts  session.ts
+    │   ├── passage.ts  words.ts  combo.ts  adaptive.ts
+    │   └── code.ts  timeCollapse.ts  precision.ts  invasion.ts  blindfold.ts
+    ├── intelligence/           weakness.ts  dna.ts  predict.ts  coach.ts
+    ├── game/                   xp.ts  achievements.ts  missions.ts  streak.ts  themes.ts  rewards.ts
+    ├── storage/                store.ts  types.ts
+    ├── modes/                  NeuralRush.tsx  shared.tsx
+    ├── components/
+    │   ├── typing/             TypingCapture.tsx  PassageView.tsx
+    │   ├── fx/                 Burst.tsx  ParticleField.tsx
+    │   ├── game/               ComboBadge.tsx
+    │   └── ui/                 Button  GlassCard  ProgressBar  Stat  icons
+    ├── hooks/                  useRaf.ts  useRerender.ts
+    └── lib/                    rng.ts  time.ts
 ```
 
-### Input and responsiveness
+---
 
-* **One input path.** `TypingCapture` is the only place keyboard input enters the app. On desktop, `keydown` is authoritative: auto-repeat is ignored, default is prevented and Ctrl/Cmd shortcuts are left alone.
-* **Mobile and IME.** Virtual keyboards report `key = "Unidentified"`, so the component also handles `beforeinput` and `compositionend` through a hidden textarea. A 40 ms de-duplication window stops any press being counted twice, and paste is blocked.
-* **Keystrokes never go through React state.** Game state lives in plain mutable engine objects in refs. A keystroke is an O(1) push onto an array. The UI re-renders only the small typing view, and effects run on CSS classes, `requestAnimationFrame` and direct DOM writes, so animation and charts cannot delay input.
-* **Consistent metrics.** WPM is correct keystrokes ÷ 5 ÷ minutes. Accuracy is correct forward keystrokes ÷ all forward keystrokes, so a corrected typo still counts as an error.
+## Quick start
 
-## AI/ML — what is and isn't here
+> **The project cannot be installed and run in its current state.** `package.json` lists scripts but no dependencies, and the app entry file does not exist. These steps describe what is needed to get there. They have not been run.
 
-Everything is classical statistics implemented locally, with no neural network, no remote model and no API key. The "AI" in TYPEVERSE means *explainable inference from your own data*:
+**Prerequisites:** a current Node.js release and npm.
 
-| Component | Technique |
+**What the source imports** (and so must be added to `package.json`):
+
+| Package | Used for |
 |---|---|
-| Weak keys | empirical-Bayes shrinkage (Beta prior) + z-score ranking |
-| Confusions & pairs | substitution counts and bigram miss-rates with minimum-evidence thresholds |
-| Trend & forecast | OLS regression, t-statistic significance test, Student-t prediction interval, per-mode normalisation |
-| Speed–accuracy trade-off | Pearson correlation on mode-adjusted series |
-| Difficulty | weighted multi-factor rating + recency-weighted history + Elo-style online update toward a flow target |
-| Memory scoring | Levenshtein similarity with back-trace alignment |
-| Typing DNA | six measured axes, rule-based archetype classifier |
-| Coach | rule engine over baseline-vs-latest comparisons |
+| `react`, `react-dom` | UI |
+| `react-router-dom` | Routing (imported in the source) |
+| `framer-motion` | Animation |
+| `lucide-react` | Icons |
+| `vite`, `@vitejs/plugin-react`, `typescript` | Build and type checking |
+| `tailwindcss`, `postcss`, `autoprefixer` | Styling |
+| `vitest`, `jsdom` | Tests (configured) |
+| `@fontsource-variable/space-grotesk`, `@fontsource-variable/jetbrains-mono` | The font families named in the Tailwind config. These two are an inference from the font names |
 
-## Testing
+`vite.config.ts` also reserves a chunk for `recharts`, but no source file imports it yet.
 
-`npm test` runs 135 Vitest tests in 8 files:
+**Scripts already defined** in `package.json`:
 
-* **Metrics**: WPM, accuracy, consistency, stroke aggregation.
-* **Typing engine**: the `Passage` and `Recorder` classes, and strict versus non-strict typing.
-* **Adaptive difficulty**: session rating, live Elo update and start-level recommendation.
-* **Game rules**: combo, Time Collapse, Precision scoring, Blindfold alignment, Word Invasion simulation and the Code Breaker content.
-* **Intelligence**: weakness detection, regression and forecast, Typing DNA, the coach and the analytics helpers.
-* **Gamification**: XP and levels, achievements (including YOLO), missions, the daily challenge, streaks and the reward pipeline.
-* **Persistence**: round trip, corrupted data, quota errors, export and import.
-* **Components**: keyboard handling (repeat, mobile `beforeinput`, de-dup, paste block). All six modes are driven through real key events to a finished run.
+```bash
+npm run dev         # vite
+npm run typecheck   # tsc --noEmit
+npm run build       # tsc --noEmit && vite build
+npm run preview     # vite preview
+npm test            # vitest run
+```
 
-The production build was also served and the landing page, Arena, mode setup and Profile screens were rendered in headless Chrome to confirm they load without runtime errors.
+---
 
-## Known limitations
+## Testing and verification
 
-* No sound.
-* Screenshots are not included.
-* Predictions need at least 5 sessions and are statistical estimates.
-* Data lives in one browser's `localStorage`. There is no sync, only manual export and import.
-* The app has not been tested on physical mobile devices. Mobile input is handled and unit-tested, but not verified on real hardware.
-* There are no end-to-end browser tests. UI behaviour is covered by jsdom component tests.
+| Check | Status |
+|---|---|
+| Type check (`tsc --noEmit`) | Not run. Dependencies are not declared, so it cannot resolve imports |
+| Production build | Not possible. `src/main.tsx` is missing |
+| Unit tests | None written. `vite.config.ts` expects them in `tests/**/*.test.ts(x)` |
+| Browser testing and responsive layout | Not done |
+| Input latency measurement | Not done |
+
+The pure-logic modules (`metrics`, `adaptive`, `weakness`, `predict`, `blindfold`, `streak`, `xp`, `store.sanitize`) are the best first targets for tests because they need no browser.
+
+---
+
+## Limitations and known issues
+
+- **No runnable application.** There is no entry file, app component, router or page.
+- **Five of six modes have no screen.** Their engines exist and are unplayed.
+- **No dashboard.** The analytics layer produces data, and no chart or table shows it yet.
+- **Nothing has been type-checked or tested**, so there may be compile errors and logic errors in the code that has been written.
+- **Estimates, not guarantees.** The prediction module fits a straight line to past sessions. It cannot forecast a change in practice habits.
+- **Local data only.** Progress lives in one browser's `localStorage`. Clearing site data or switching browser starts a new profile.
+- **Single branch.** The only branch is `feat/typeverse-complete`.
+
+---
+
+## Roadmap
+
+| Item | Status | Next step |
+|---|---|---|
+| Engine and intelligence modules | Written | Add unit tests, then type-check |
+| Neural Rush screen | Written | Wire into the app shell and play-test |
+| Application shell (entry, router, layout) | Not started | Write `src/main.tsx`, the app component and the routes |
+| Dependencies in `package.json` | Not started | Declare the packages listed under [Quick start](#quick-start) |
+| Five remaining mode screens | Not started | Build on the shared mode components |
+| Landing page | Not started | After the shell exists |
+| Analytics dashboard and charts | Not started | Choose a chart library and render the recorded data |
+| Automated tests | Not started | Cover the pure-logic modules first |
+| Screenshots and demo | Not started | Capture after the first playable build |
+
+---
+
+## References
+
+- Edit distance (Levenshtein) for the Blindfold similarity score.
+- Elo rating system, which inspired the live difficulty update.
+- Empirical Bayes shrinkage and Beta priors, used to stabilise per-key error rates.
+- Ordinary least squares regression, used for the trend and prediction module.
+- Mihaly Csikszentmihalyi's flow concept, the source of the "flow channel" target for difficulty.
+- The convention of five characters per word for WPM, standard in typing tests.
+
+Tools used by the project: [React](https://react.dev/), [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Lucide](https://lucide.dev/), [Vitest](https://vitest.dev/).
+
+The repository has no `LICENSE` file yet. Add one before others reuse the code.
