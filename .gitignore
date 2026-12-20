@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+.vite
+.idea
+.vscode/*
+!.vscode/extensions.json
